@@ -3260,10 +3260,11 @@ body[data-modulo="conversor"] #modulo-conversor-section {
                     return sum;
                 }
                 
-                function miniCardHTML(meta, real, label, icon, forceShow = false) {
+                function miniCardHTML(meta, real, label, icon, forceShow = false, batidaOficial = false) {
                     if (!forceShow && meta === 0 && real === 0) return '';
                     let pct = meta > 0 ? (real / meta * 100) : (real > 0 ? 100 : 0);
-                    let falta = Math.max(0, meta - real);
+                    let falta = batidaOficial ? 0 : Math.max(0, meta - real);
+                    if (batidaOficial && meta > 0) pct = Math.max(pct, 100);
                     let cor = meta > 0 ? (pct <= 50 ? '#ef4444' : (pct < 100 ? '#f59e0b' : '#22c55e')) : (real > 0 ? '#22c55e' : '#64748b');
                     let tag = meta > 0 
                         ? (falta > 0 ? `<div style="background:rgba(239,68,68,0.2);color:#ef4444;padding:2px 6px;border-radius:4px;font-size:0.7rem;font-weight:bold;">Falta ${falta}</div>` : `<div style="background:rgba(34,197,94,0.2);color:#22c55e;padding:2px 6px;border-radius:4px;font-size:0.7rem;font-weight:bold;">Batida</div>`)
@@ -3430,10 +3431,14 @@ body[data-modulo="conversor"] #modulo-conversor-section {
                         let pct_ln_zero = meta_ln_zero > 0 ? (real_ln_zero / meta_ln_zero * 100) : (real_ln_zero > 0 ? 100 : 0);
                         
                         
+                        const bm_oficial = safeInt(row['BATEU META']) === 1;
+                        const real_ln_efetivo = meta_ln_zero === 0 ? (real_ln + real_ln_zero) : real_ln;
                         let faltas_he = [];
-                        if (meta_600 > 0 && real_600 < meta_600) faltas_he.push((meta_600 - real_600) + " cx de 600ml");
-                        if (meta_ln > 0 && real_ln < meta_ln) faltas_he.push((meta_ln - real_ln) + " cx de Long Neck");
-                        if (meta_ln_zero > 0 && real_ln_zero < meta_ln_zero) faltas_he.push((meta_ln_zero - real_ln_zero) + " cx de Long Neck Zero");
+                        if (!bm_oficial) {
+                            if (meta_600 > 0 && real_600 < meta_600) faltas_he.push((meta_600 - real_600) + " cx de 600ml");
+                            if (meta_ln > 0 && real_ln_efetivo < meta_ln) faltas_he.push((meta_ln - real_ln_efetivo) + " cx de Long Neck");
+                            if (meta_ln_zero > 0 && real_ln_zero < meta_ln_zero) faltas_he.push((meta_ln_zero - real_ln_zero) + " cx de Long Neck Zero");
+                        }
                         
                         let insight_he = "";
                         if (faltas_he.length > 0) {
@@ -3451,9 +3456,9 @@ body[data-modulo="conversor"] #modulo-conversor-section {
                             </div>` + inner_html;
                         }
                         let cards_he = `<div class="grid-responsive-2">`;
-                        cards_he += miniCardHTML(meta_600, real_600, '600ml (HE)', '🍺', true);
-                        cards_he += miniCardHTML(meta_ln, real_ln, 'Long Neck', '🍾', true);
-                        if (tem_zero) cards_he += miniCardHTML(meta_ln_zero, real_ln_zero, 'LN Zero', '🧊', true);
+                        cards_he += miniCardHTML(meta_600, real_600, '600ml (HE)', '🍺', true, bm_oficial);
+                        cards_he += miniCardHTML(meta_ln, real_ln_efetivo, 'Long Neck', '🍾', true, bm_oficial);
+                        if (tem_zero) cards_he += miniCardHTML(meta_ln_zero, real_ln_zero, 'LN Zero', '🧊', true, bm_oficial);
                         cards_he += `</div>`;
                         inner_html += cards_he;
                         
@@ -3489,11 +3494,14 @@ body[data-modulo="conversor"] #modulo-conversor-section {
                         let pct_300 = meta_300 > 0 ? (real_300 / meta_300 * 100) : (real_300 > 0 ? 100 : 0);
                         
                         
+                        const bm_oficial_core = safeInt(row['BATEU META']) === 1;
                         let faltas_core = [];
-                        if (meta_int > 0 && real_int < meta_int) faltas_core.push((meta_int - real_int) + " cx de Inteira (600ml)");
-                        if (meta_rgb > 0 && real_rgb < meta_rgb) faltas_core.push((meta_rgb - real_rgb) + " cx de Vasilhame (RGB)");
-                        if (meta_1000 > 0 && real_1000 < meta_1000) faltas_core.push((meta_1000 - real_1000) + " cx de 1000ml (Litrão)");
-                        if (meta_300 > 0 && real_300 < meta_300) faltas_core.push((meta_300 - real_300) + " cx de 300ml (Pequena)");
+                        if (!bm_oficial_core) {
+                            if (meta_int > 0 && real_int < meta_int) faltas_core.push((meta_int - real_int) + " cx de Inteira (600ml)");
+                            if (meta_rgb > 0 && real_rgb < meta_rgb) faltas_core.push((meta_rgb - real_rgb) + " cx de Vasilhame (RGB)");
+                            if (meta_1000 > 0 && real_1000 < meta_1000) faltas_core.push((meta_1000 - real_1000) + " cx de 1000ml (Litrão)");
+                            if (meta_300 > 0 && real_300 < meta_300) faltas_core.push((meta_300 - real_300) + " cx de 300ml (Pequena)");
+                        }
                         
                         let insight_core = "";
                         if (faltas_core.length > 0) {
@@ -3511,10 +3519,10 @@ body[data-modulo="conversor"] #modulo-conversor-section {
                             </div>` + inner_html;
                         }
                         let cards_core = `<div class="grid-responsive-2">`;
-                        cards_core += miniCardHTML(meta_int, real_int, 'Inteira (600ml)', '🍺', true);
-                        cards_core += miniCardHTML(meta_rgb, real_rgb, 'RGB (Total)', '📦', true);
-                        cards_core += miniCardHTML(meta_1000, real_1000, '1000ml (Litrão)', '🍾', true);
-                        cards_core += miniCardHTML(meta_300, real_300, '300ml (Pequena)', '🥃', true);
+                        cards_core += miniCardHTML(meta_int, real_int, 'Inteira (600ml)', '🍺', true, bm_oficial_core);
+                        cards_core += miniCardHTML(meta_rgb, real_rgb, 'RGB (Total)', '📦', true, bm_oficial_core);
+                        cards_core += miniCardHTML(meta_1000, real_1000, '1000ml (Litrão)', '🍾', true, bm_oficial_core);
+                        cards_core += miniCardHTML(meta_300, real_300, '300ml (Pequena)', '🥃', true, bm_oficial_core);
                         cards_core += `</div>`;
                         inner_html += cards_core;
                         
@@ -3887,18 +3895,20 @@ body[data-modulo="conversor"] #modulo-conversor-section {
                 const real_ln = typeof calcRealHelper === 'function' ? calcRealHelper(row, HE_LN) : 0;
                 const meta_ln_zero = safeIntHelper(row['LN ZERO']);
                 const real_ln_zero = typeof calcRealHelper === 'function' ? calcRealHelper(row, HE_LN_ZERO) : 0;
+                const bm_pdf = safeIntHelper(row['BATEU META']) === 1;
+                const real_ln_pdf = meta_ln_zero === 0 ? (real_ln + real_ln_zero) : real_ln;
 
                 portfolioResumoHTML = `
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px;">
                         <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; text-align: center; background: #f8fafc;">
                             <div style="font-size: 8pt; color: #64748b; font-weight: bold;">600ml (HE)</div>
                             <div style="font-size: 11pt; font-weight: 800; color: #0f172a;">${real_600} / ${meta_600} cx</div>
-                            <div style="font-size: 7.5pt; color: ${real_600 >= meta_600 && meta_600 > 0 ? '#16a34a' : '#ea580c'}; font-weight: bold;">${real_600 >= meta_600 && meta_600 > 0 ? 'Batida' : (meta_600 > 0 ? 'Falta ' + (meta_600 - real_600) : '-')}</div>
+                            <div style="font-size: 7.5pt; color: ${(bm_pdf || real_600 >= meta_600) && meta_600 > 0 ? '#16a34a' : '#ea580c'}; font-weight: bold;">${(bm_pdf || real_600 >= meta_600) && meta_600 > 0 ? 'Batida' : (meta_600 > 0 ? 'Falta ' + (meta_600 - real_600) : '-')}</div>
                         </div>
                         <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; text-align: center; background: #f8fafc;">
                             <div style="font-size: 8pt; color: #64748b; font-weight: bold;">Long Neck</div>
-                            <div style="font-size: 11pt; font-weight: 800; color: #0f172a;">${real_ln} / ${meta_ln} cx</div>
-                            <div style="font-size: 7.5pt; color: ${real_ln >= meta_ln && meta_ln > 0 ? '#16a34a' : '#ea580c'}; font-weight: bold;">${real_ln >= meta_ln && meta_ln > 0 ? 'Batida' : (meta_ln > 0 ? 'Falta ' + (meta_ln - real_ln) : '-')}</div>
+                            <div style="font-size: 11pt; font-weight: 800; color: #0f172a;">${real_ln_pdf} / ${meta_ln} cx</div>
+                            <div style="font-size: 7.5pt; color: ${(bm_pdf || real_ln_pdf >= meta_ln) && meta_ln > 0 ? '#16a34a' : '#ea580c'}; font-weight: bold;">${(bm_pdf || real_ln_pdf >= meta_ln) && meta_ln > 0 ? 'Batida' : (meta_ln > 0 ? 'Falta ' + (meta_ln - real_ln_pdf) : '-')}</div>
                         </div>
                         <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; text-align: center; background: #f8fafc;">
                             <div style="font-size: 8pt; color: #64748b; font-weight: bold;">LN Zero</div>
@@ -3935,28 +3945,29 @@ body[data-modulo="conversor"] #modulo-conversor-section {
                 const meta_300 = safeIntHelper(row['LITRINHO']) || safeIntHelper(row['300']) || safeIntHelper(row['LITRINHOS']);
                 const real_300 = typeof calcRealHelper === 'function' ? calcRealHelper(row, CORE_300) : 0;
                 const real_rgb = real_int + real_300 + real_1000;
+                const bm_pdf_core = safeIntHelper(row['BATEU META']) === 1;
 
                 portfolioResumoHTML = `
                     <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;">
                         <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; background: #f8fafc;">
                             <div style="font-size: 7.5pt; color: #64748b; font-weight: bold;">Inteira (600ml)</div>
                             <div style="font-size: 10pt; font-weight: 800; color: #0f172a;">${real_int} / ${meta_int} cx</div>
-                            <div style="font-size: 7pt; color: ${real_int >= meta_int && meta_int > 0 ? '#16a34a' : '#ea580c'}; font-weight: bold;">${real_int >= meta_int && meta_int > 0 ? 'Batida' : (meta_int > 0 ? 'Falta ' + (meta_int - real_int) : '-')}</div>
+                            <div style="font-size: 7pt; color: ${(bm_pdf_core || real_int >= meta_int) && meta_int > 0 ? '#16a34a' : '#ea580c'}; font-weight: bold;">${(bm_pdf_core || real_int >= meta_int) && meta_int > 0 ? 'Batida' : (meta_int > 0 ? 'Falta ' + (meta_int - real_int) : '-')}</div>
                         </div>
                         <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; background: #f8fafc;">
                             <div style="font-size: 7.5pt; color: #64748b; font-weight: bold;">RGB (Total)</div>
                             <div style="font-size: 10pt; font-weight: 800; color: #0f172a;">${real_rgb} / ${meta_rgb} cx</div>
-                            <div style="font-size: 7pt; color: ${real_rgb >= meta_rgb && meta_rgb > 0 ? '#16a34a' : '#ea580c'}; font-weight: bold;">${real_rgb >= meta_rgb && meta_rgb > 0 ? 'Batida' : (meta_rgb > 0 ? 'Falta ' + (meta_rgb - real_rgb) : '-')}</div>
+                            <div style="font-size: 7pt; color: ${(bm_pdf_core || real_rgb >= meta_rgb) && meta_rgb > 0 ? '#16a34a' : '#ea580c'}; font-weight: bold;">${(bm_pdf_core || real_rgb >= meta_rgb) && meta_rgb > 0 ? 'Batida' : (meta_rgb > 0 ? 'Falta ' + (meta_rgb - real_rgb) : '-')}</div>
                         </div>
                         <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; background: #f8fafc;">
                             <div style="font-size: 7.5pt; color: #64748b; font-weight: bold;">1000ml (Litrão)</div>
                             <div style="font-size: 10pt; font-weight: 800; color: #0f172a;">${real_1000} / ${meta_1000} cx</div>
-                            <div style="font-size: 7pt; color: ${real_1000 >= meta_1000 && meta_1000 > 0 ? '#16a34a' : '#ea580c'}; font-weight: bold;">${real_1000 >= meta_1000 && meta_1000 > 0 ? 'Batida' : (meta_1000 > 0 ? 'Falta ' + (meta_1000 - real_1000) : '-')}</div>
+                            <div style="font-size: 7pt; color: ${(bm_pdf_core || real_1000 >= meta_1000) && meta_1000 > 0 ? '#16a34a' : '#ea580c'}; font-weight: bold;">${(bm_pdf_core || real_1000 >= meta_1000) && meta_1000 > 0 ? 'Batida' : (meta_1000 > 0 ? 'Falta ' + (meta_1000 - real_1000) : '-')}</div>
                         </div>
                         <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; background: #f8fafc;">
                             <div style="font-size: 7.5pt; color: #64748b; font-weight: bold;">300ml (Pequena)</div>
                             <div style="font-size: 10pt; font-weight: 800; color: #0f172a;">${real_300} / ${meta_300} cx</div>
-                            <div style="font-size: 7pt; color: ${real_300 >= meta_300 && meta_300 > 0 ? '#16a34a' : '#ea580c'}; font-weight: bold;">${real_300 >= meta_300 && meta_300 > 0 ? 'Batida' : (meta_300 > 0 ? 'Falta ' + (meta_300 - real_300) : '-')}</div>
+                            <div style="font-size: 7pt; color: ${(bm_pdf_core || real_300 >= meta_300) && meta_300 > 0 ? '#16a34a' : '#ea580c'}; font-weight: bold;">${(bm_pdf_core || real_300 >= meta_300) && meta_300 > 0 ? 'Batida' : (meta_300 > 0 ? 'Falta ' + (meta_300 - real_300) : '-')}</div>
                         </div>
                     </div>
                 `;
@@ -4510,7 +4521,7 @@ FORMATO OBRIGATÓRIO (Exatamente 3 seções, marcadas com **Título**):
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=53').then(reg => {
+                navigator.serviceWorker.register('/sw.js?v=54').then(reg => {
                     reg.update();
                 }).catch(err => console.log('SW falhou: ', err));
             });
