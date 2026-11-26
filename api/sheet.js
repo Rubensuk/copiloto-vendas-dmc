@@ -25,13 +25,21 @@ export default async function handler(req, res) {
         let linesPortf = csvPortf.split(/\r?\n/);
         if (linesPortf.length > 0) {
             let headers = linesPortf[0].split(',');
-            for(let i = 20; i <= 36; i++) {
+            // Âncoras por nome (resiste a colunas inseridas/removidas na planilha).
+            // HE começa em "SPT 600" (17 colunas); CORE começa em "AP 600" (21 colunas).
+            // Fallback: posições antigas (20 e 37).
+            const cleanH = headers.map(h => (h || '').trim().replace(/^["']|["']$/g, '').toUpperCase());
+            const idxCore = cleanH.indexOf('AP 600');
+            const idxHE = cleanH.indexOf('SPT 600');
+            const coreStart = idxCore >= 0 ? idxCore : 37;
+            const heStart = (idxHE >= 0 && idxHE < coreStart) ? idxHE : coreStart - 17;
+            for(let i = heStart; i < coreStart; i++) {
                 if(headers[i]) {
                     let clean = headers[i].trim().replace(/^["']|["']$/g, '');
                     headers[i] = clean ? `HE_${clean}` : headers[i];
                 }
             }
-            for(let i = 37; i <= 57; i++) {
+            for(let i = coreStart; i < coreStart + 21; i++) {
                 if(headers[i]) {
                     let clean = headers[i].trim().replace(/^["']|["']$/g, '');
                     headers[i] = clean ? `CORE_${clean}` : headers[i];
@@ -189,6 +197,26 @@ export default async function handler(req, res) {
             data: finalRows
         });
         
+        // --- 6. TRAVAS DE SEGURANÇA (não alteram o CSV; apenas sinalizam no cabeçalho e no log) ---
+        const warnings = [];
+        const REQUIRED = [
+            'HE_SPT 600', 'HE_STL 600', 'HE_OUTROS 600', 'HE_COR LN', 'HE_OUTROS LN', 'HE_OUTROS LN ZERO',
+            'CORE_AP 600', 'CORE_BC 600', 'CORE_SK 600', 'CORE_OUTROS 600',
+            'CORE_AP 300', 'CORE_OUTROS 300', 'CORE_AP 1000', 'CORE_OUTROS 1000',
+            'PTs', 'COOLERS', 'META TASK', 'REAL TASK'
+        ];
+        const missingCols = REQUIRED.filter(c => !allFieldsSet.has(c));
+        if (missingCols.length) warnings.push(`colunas-ausentes:${missingCols.join('|')}`);
+        // Prefixo trocado (ex.: AP 600 do Core virando HE_AP 600) indica deslocamento de colunas na planilha
+        if (allFieldsSet.has('HE_AP 600') || allFieldsSet.has('HE_BC 600') || allFieldsSet.has('CORE_COR 600')) warnings.push('prefixo-HE/CORE-trocado');
+        if (finalRows.length < parsedExec.data.length) warnings.push(`pdvs-perdidos:${parsedExec.data.length - finalRows.length}`);
+        if (finalRows.length < 50) warnings.push(`poucos-pdvs:${finalRows.length}`);
+        if (warnings.length) {
+            console.error('[ALERTA INTEGRIDADE PLANILHA]', warnings.join(' ; '));
+            res.setHeader('X-Data-Warnings', warnings.join(';').slice(0, 500));
+        }
+        res.setHeader('X-Data-Rows', String(finalRows.length));
+
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
         res.setHeader('Access-Control-Allow-Origin', '*');

@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Sales Copilot front‑end + serverless Gemini API",
   "scripts": {
-    "dev": "echo 'no dev server needed'"
+    "dev": "echo 'no dev server needed'",
+    "validate": "node scripts/validate-sheet.mjs"
   },
   "dependencies": {
     "papaparse": "^5.7.0"

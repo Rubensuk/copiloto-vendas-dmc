@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dmc-copilot-v52';
+const CACHE_NAME = 'dmc-copilot-v53';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',

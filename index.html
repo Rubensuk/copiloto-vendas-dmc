@@ -3053,12 +3053,8 @@ body[data-modulo="conversor"] #modulo-conversor-section {
             let total_real = base === 'HIGH END' ? (real_600 + real_ln + real_ln_zero) : (real_int + real_rgb + real_1000 + real_300);
             let total_pct = total_meta > 0 ? (total_real / total_meta * 100) : (total_real > 0 ? 100 : 0);
 
-            let ok_portfolio = false;
-            if (total_meta > 0) {
-                ok_portfolio = total_real >= total_meta || safeIntHelper(row['BATEU META']) === 1;
-            } else {
-                ok_portfolio = safeIntHelper(row['BATEU META']) === 1;
-            }
+            // Fonte oficial: coluna "BATEU META" da planilha (sem recalcular no app)
+            let ok_portfolio = safeIntHelper(row['BATEU META']) === 1;
 
             // 2. Pilar Faturamento (BEES Force)
             let meta_raw_pdv = getFieldVal(row, ['META TASK', 'META FAT', 'META FATURAMENTO', 'META', 'TASK META']);
@@ -4514,7 +4510,7 @@ FORMATO OBRIGATÓRIO (Exatamente 3 seções, marcadas com **Título**):
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js?v=52').then(reg => {
+                navigator.serviceWorker.register('/sw.js?v=53').then(reg => {
                     reg.update();
                 }).catch(err => console.log('SW falhou: ', err));
             });
