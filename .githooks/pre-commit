@@ -1,0 +1,22 @@
+#!/bin/sh
+# TRAVA DE SEGURANÇA: arquivos protegidos só podem ser alterados com autorização explícita do responsável.
+# Para autorizar UM commit:  AUTORIZADO=SIM git commit ...   (PowerShell: $env:AUTORIZADO='SIM'; git commit ...)
+PROTEGIDOS="index.html api/sheet.js sw.js manifest.json vercel.json package.json"
+[ "$AUTORIZADO" = "SIM" ] && exit 0
+
+ALTERADOS=""
+for f in $PROTEGIDOS; do
+  if git diff --cached --name-only | grep -qx "$f"; then ALTERADOS="$ALTERADOS $f"; fi
+done
+
+if [ -n "$ALTERADOS" ]; then
+  echo ""
+  echo "=============================================================="
+  echo " COMMIT BLOQUEADO: arquivos protegidos do projeto estável:"
+  for f in $ALTERADOS; do echo "   - $f"; done
+  echo " Alterações exigem autorização expressa do responsável."
+  echo " Se foi autorizado: AUTORIZADO=SIM git commit ..."
+  echo "=============================================================="
+  exit 1
+fi
+exit 0

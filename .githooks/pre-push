@@ -1,0 +1,17 @@
+#!/bin/sh
+# TRAVA DE SEGURANÇA: publicação (push) exige autorização e dados íntegros.
+# Para autorizar um push:  AUTORIZADO=SIM git push ...
+if [ "$AUTORIZADO" != "SIM" ]; then
+  echo ""
+  echo "=============================================================="
+  echo " PUSH BLOQUEADO: publicar em produção (Vercel) exige autorização."
+  echo " Se foi autorizado: AUTORIZADO=SIM git push ..."
+  echo "=============================================================="
+  exit 1
+fi
+# Autorizado: valida espelhamento planilhas x API antes de publicar (se houver internet)
+if command -v node >/dev/null 2>&1; then
+  echo "Validando planilhas x API antes de publicar..."
+  node scripts/validate-sheet.mjs || { echo "PUSH BLOQUEADO: validação de dados falhou."; exit 1; }
+fi
+exit 0
